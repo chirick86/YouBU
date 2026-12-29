@@ -1,0 +1,175 @@
+<Window x:Class="YouBU.MainWindow" x:Name="Root"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="YouBU" Icon="YouBU.ico" Width="1240" Height="760" MinWidth="960" MinHeight="520"
+        Background="{DynamicResource Page}" Foreground="{DynamicResource Text}" FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True"
+        WindowStartupLocation="CenterScreen"
+        AllowDrop="True" DragOver="OnDragOver" Drop="OnDrop">
+    <DockPanel Margin="14">
+
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <TextBlock x:Name="AccountText" VerticalAlignment="Center" Margin="0,0,10,0" Text="Not signed in"/>
+                <Button x:Name="SignInButton" Style="{StaticResource Icon}" Click="OnSignIn"/>
+                <Button x:Name="KeyButton" Style="{StaticResource Icon}" Content="&#xE8D7;" ToolTip="Use your own Google API key (optional)" Click="OnSetup"/>
+                <Button x:Name="ThemeButton" Style="{StaticResource Icon}" Margin="12,0,0,0" Click="OnTheme"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal">
+                <Button Style="{StaticResource Icon}" Content="&#xE8E5;" ToolTip="Add files" Click="OnAddFiles"/>
+                <Button Style="{StaticResource Icon}" Content="&#xE8F4;" ToolTip="Add folder" Click="OnAddFolder"/>
+                <Button Style="{StaticResource Icon}" Content="&#xE74A;" ToolTip="Move up" Margin="12,0,6,0" Click="OnMoveUp"/>
+                <Button Style="{StaticResource Icon}" Content="&#xE74B;" ToolTip="Move down" Click="OnMoveDown"/>
+                <Button Style="{StaticResource Icon}" Content="&#xE74D;" ToolTip="Remove selected from the list" Margin="12,0,6,0" Click="OnRemove"/>
+                <Button Style="{StaticResource Icon}" Content="&#xEA99;" ToolTip="Clear done" Click="OnClearDone"/>
+            </StackPanel>
+        </DockPanel>
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0">
+                <CheckBox x:Name="NotifyBox" Content="Notify subscribers" VerticalAlignment="Center" Margin="0,0,14,0" Click="OnNotifyChanged"/>
+                <Button x:Name="StopButton" Content="Stop" MinWidth="80" IsEnabled="False" Click="OnStop"/>
+                <Button x:Name="StartButton" Content="Start upload" MinWidth="130" Margin="6,0,0,0" Style="{StaticResource Primary}" Click="OnStart"/>
+            </StackPanel>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock x:Name="StatusLine" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                <ProgressBar x:Name="TotalBar" Height="6" Margin="0,6,0,0" Maximum="1" Foreground="{DynamicResource Accent}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <Border DockPanel.Dock="Right" Width="270" Margin="12,0,0,0" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14">
+                <StackPanel>
+                    <TextBlock Text="Video settings" FontSize="15" FontWeight="SemiBold"/>
+                    <TextBlock Text="Ticked settings are used for newly added files and by the button below."
+                               Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,12"/>
+
+                    <CheckBox x:Name="UsePlaylist" Content="Playlist" IsChecked="True"/>
+                    <ComboBox x:Name="PlaylistBox" Margin="0,5,0,0" ItemsSource="{Binding Playlists, ElementName=Root}"
+                              DisplayMemberPath="Title" SelectedValuePath="Id" SelectedValue="" AutomationProperties.Name="Playlist"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,6,0,14">
+                        <Button x:Name="NewPlaylistButton" Content="New..." IsEnabled="False" Click="OnNewPlaylist"/>
+                        <Button x:Name="RefreshButton" Content="Refresh" IsEnabled="False" Margin="6,0,0,0" Click="OnRefreshPlaylists"/>
+                    </StackPanel>
+
+                    <CheckBox x:Name="UseVisibility" Content="Visibility" IsChecked="True"/>
+                    <ComboBox x:Name="VisibilityBox" Margin="0,5,0,0" ItemsSource="{Binding Visibilities, ElementName=Root}"
+                              SelectionChanged="OnVisibilityChanged" AutomationProperties.Name="Visibility"/>
+                    <DockPanel x:Name="SchedulePanel" Margin="0,6,0,0" Visibility="Collapsed">
+                        <TextBox x:Name="TimeBox" DockPanel.Dock="Right" Width="56" Margin="6,0,0,0" Text="12:00" VerticalContentAlignment="Center"
+                                 ToolTip="Local time, HH:mm" AutomationProperties.Name="Publish time"/>
+                        <DatePicker x:Name="DateBox" AutomationProperties.Name="Publish date"/>
+                    </DockPanel>
+
+                    <CheckBox x:Name="UseKids" Content="Audience" Margin="0,14,0,0" IsChecked="True"/>
+                    <CheckBox x:Name="KidsBox" Content="Made for kids" Margin="18,5,0,14"/>
+
+                    <CheckBox x:Name="UseDescription" Content="Description"/>
+                    <TextBox x:Name="DescriptionBox" Margin="0,5,0,14" Height="110" AcceptsReturn="True" TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Description"/>
+
+                    <Button x:Name="ApplyButton" Content="Apply to selected" Style="{StaticResource Primary}" Click="OnApply"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="6">
+            <Grid>
+                <DataGrid x:Name="Grid" ItemsSource="{Binding Items, ElementName=Root}" AutoGenerateColumns="False"
+                          CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="False" CanUserReorderColumns="False"
+                          SelectionMode="Extended" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                          HorizontalGridLinesBrush="{DynamicResource RowLine}" RowBackground="Transparent" Foreground="{DynamicResource Text}" BorderThickness="0" Background="Transparent" RowHeight="32"
+                          VirtualizingPanel.VirtualizationMode="Standard"
+                          BeginningEdit="OnBeginningEdit" PreviewKeyDown="OnGridKeyDown" SelectionChanged="OnSelectionChanged"
+                          PreviewMouseWheel="OnGridWheel">
+                    <DataGrid.CellStyle>
+                        <Style TargetType="DataGridCell">
+                            <Setter Property="BorderThickness" Value="0"/>
+                            <Setter Property="VerticalContentAlignment" Value="Center"/>
+                            <Style.Triggers>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource Selection}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGrid.CellStyle>
+                    <DataGrid.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="Open on YouTube" Click="OnOpenVideo"/>
+                            <MenuItem Header="Show file in Explorer" Click="OnShowFile"/>
+                            <MenuItem Header="Remove from the list" Click="OnRemove"/>
+                        </ContextMenu>
+                    </DataGrid.ContextMenu>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Title (click twice to edit)" Width="*" MinWidth="180" Binding="{Binding Title}">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Margin" Value="8,0"/>
+                                    <Setter Property="VerticalAlignment" Value="Center"/>
+                                    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                    <Setter Property="ToolTip" Value="{Binding FilePath}"/>
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                            <DataGridTextColumn.EditingElementStyle>
+                                <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                                    <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                    <Setter Property="MaxLength" Value="100"/>
+                                </Style>
+                            </DataGridTextColumn.EditingElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTemplateColumn Header="Size" Width="76">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding SizeText}" Margin="8,0" VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Playlist" Width="160">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <ComboBox ItemsSource="{Binding Playlists, ElementName=Root}" DisplayMemberPath="Title" SelectedValuePath="Id"
+                                              SelectedValue="{Binding PlaylistId, UpdateSourceTrigger=PropertyChanged}"
+                                              IsEnabled="{Binding CanEditPlaylist}" Margin="3" AutomationProperties.Name="Playlist"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Visibility" Width="104">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <ComboBox ItemsSource="{Binding Visibilities, ElementName=Root}"
+                                              SelectedItem="{Binding Visibility, UpdateSourceTrigger=PropertyChanged}"
+                                              IsEnabled="{Binding CanEdit}" Margin="3" AutomationProperties.Name="Visibility"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Publish at" Width="122">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding PublishAtText}" Margin="8,0" VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="Status" Width="180">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Grid ToolTip="{Binding StatusText}">
+                                        <ProgressBar x:Name="Bar" Value="{Binding Progress, Mode=OneWay}" Margin="3" BorderThickness="0"
+                                                     Background="{DynamicResource Track}" Foreground="{DynamicResource Fill}" Visibility="Collapsed"/>
+                                        <TextBlock x:Name="Text" Text="{Binding StatusText}" Margin="8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    </Grid>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding Status}" Value="Uploading"><Setter TargetName="Bar" Property="Visibility" Value="Visible"/></DataTrigger>
+                                        <DataTrigger Binding="{Binding Status}" Value="Done"><Setter TargetName="Text" Property="Foreground" Value="{DynamicResource Good}"/></DataTrigger>
+                                        <DataTrigger Binding="{Binding Status}" Value="Failed"><Setter TargetName="Text" Property="Foreground" Value="{DynamicResource Bad}"/></DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+                <TextBlock x:Name="EmptyHint" Text="Drop video files or folders here" FontSize="18" Foreground="{DynamicResource Muted}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            </Grid>
+        </Border>
+    </DockPanel>
+</Window>
