@@ -12,7 +12,8 @@
                 <TextBlock x:Name="AccountText" VerticalAlignment="Center" Margin="0,0,10,0" Text="Not signed in"/>
                 <Button x:Name="SignInButton" Style="{StaticResource Icon}" Click="OnSignIn"/>
                 <Button x:Name="KeyButton" Style="{StaticResource Icon}" Content="{StaticResource IconKey}" ToolTip="Use your own Google API key (optional)" Click="OnSetup"/>
-                <Button x:Name="ThemeButton" Style="{StaticResource Icon}" Margin="12,0,0,0" Click="OnTheme"/>
+                <Button x:Name="ThemeButton" Style="{StaticResource Icon}" Margin="12,0,4,0" Click="OnTheme"/>
+                <Button x:Name="AboutButton" Style="{StaticResource Icon}" Margin="0" Content="{StaticResource IconInfo}" ToolTip="About YouBU" Click="OnAbout"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal">
                 <Button Style="{StaticResource Icon}" Content="{StaticResource IconAddFiles}" ToolTip="Add files" Click="OnAddFiles"/>

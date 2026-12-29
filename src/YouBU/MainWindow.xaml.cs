@@ -49,7 +49,6 @@ public partial class MainWindow : Window
         Loaded += async (_, _) => await Task.WhenAll(RestoreSignInAsync(), CheckForUpdateAsync());
         Closing += OnClosing;
         Closed += (_, _) => { if (_updateReady) RestartUpdated(); };
-        Title = "YouBU " + Updater.CurrentText;
         UpdateView();
         StatusLine.Text = damaged == null ? "Ready" : "The saved queue was damaged and has been set aside: " + damaged;
     }
@@ -565,6 +564,8 @@ public partial class MainWindow : Window
         }
         StatusLine.Text = text;
     }
+
+    private void OnAbout(object sender, RoutedEventArgs e) => new AboutWindow { Owner = this }.ShowDialog();
 
     private void OnTheme(object sender, RoutedEventArgs e)
     {

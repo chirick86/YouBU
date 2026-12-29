@@ -44,6 +44,7 @@
         <Geometry x:Key="IconSignOut">M10,4 H6 A2,2 0 0 0 4,6 V18 A2,2 0 0 0 6,20 H10 M15.5,7.5 L20,12 L15.5,16.5 M20,12 H9.5</Geometry>
         <Geometry x:Key="IconCancel">M6,6 L18,18 M18,6 L6,18</Geometry>
         <Geometry x:Key="IconKey">M11.5,15.5 A4,4 0 1 0 3.5,15.5 A4,4 0 1 0 11.5,15.5 M10.4,12.6 L19.5,3.5 M16,7 L19.5,10.5</Geometry>
+        <Geometry x:Key="IconInfo">M21,12 A9,9 0 1 0 3,12 A9,9 0 1 0 21,12 M12,11 V16.5 M12,7.4 V7.5</Geometry>
         <Geometry x:Key="IconAuto">M5,20 L12,4 L19,20 M7.7,14 H16.3</Geometry>
         <Geometry x:Key="IconLight">M16,12 A4,4 0 1 0 8,12 A4,4 0 1 0 16,12 M12,2.5 V4.5 M12,19.5 V21.5 M2.5,12 H4.5 M19.5,12 H21.5 M5.3,5.3 L6.7,6.7 M17.3,17.3 L18.7,18.7 M5.3,18.7 L6.7,17.3 M17.3,6.7 L18.7,5.3</Geometry>
         <Geometry x:Key="IconDark">M20.5,13.5 A8.5,8.5 0 1 1 10.5,3.5 A6.6,6.6 0 0 0 20.5,13.5 Z</Geometry>

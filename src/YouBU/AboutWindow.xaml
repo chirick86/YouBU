@@ -1,0 +1,43 @@
+<Window x:Class="YouBU.AboutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="About YouBU" Width="440" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" FontFamily="Segoe UI" FontSize="13"
+        Background="{DynamicResource Surface}" Foreground="{DynamicResource Text}">
+    <StackPanel Margin="22">
+        <TextBlock Text="YouBU" FontSize="24" FontWeight="SemiBold"/>
+        <TextBlock Text="Batch video uploader for YouTube" Foreground="{DynamicResource Muted}" Margin="0,2,0,16"/>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="80"/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="24"/>
+                <RowDefinition Height="24"/>
+                <RowDefinition Height="24"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="Version" Foreground="{DynamicResource Muted}"/>
+            <TextBlock x:Name="VersionText" Grid.Column="1"/>
+            <TextBlock Grid.Row="1" Text="Author" Foreground="{DynamicResource Muted}"/>
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="Chirick"/>
+            <TextBlock Grid.Row="2" Text="Link" Foreground="{DynamicResource Muted}"/>
+            <TextBlock Grid.Row="2" Grid.Column="1">
+                <Hyperlink NavigateUri="https://github.com/chirick86/YouBU" RequestNavigate="OnLink"
+                           Foreground="{DynamicResource Accent}">github.com/chirick86/YouBU</Hyperlink>
+            </TextBlock>
+        </Grid>
+
+        <TextBlock Text="How to use" FontWeight="SemiBold" Margin="0,14,0,6"/>
+        <TextBlock TextWrapping="Wrap" LineHeight="20">
+            1. Sign in with Google.<LineBreak/>
+            2. Drop video files or folders into the window.<LineBreak/>
+            3. Select videos, choose a playlist and visibility, press Apply.<LineBreak/>
+            4. Press Start upload. Each video is published as soon as it is uploaded.
+        </TextBlock>
+        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,10,0,0"
+                   Text="A stopped upload continues from the same place, also after a restart."/>
+        <Button Content="Close" IsCancel="True" IsDefault="True" HorizontalAlignment="Right" MinWidth="80" Margin="0,18,0,0"/>
+    </StackPanel>
+</Window>
