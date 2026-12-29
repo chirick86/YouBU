@@ -11,7 +11,10 @@ public sealed class FakeYouTube : HttpMessageHandler
     public string Metadata { get; private set; } = "";
     public string Query { get; private set; } = "";
     public int Sessions { get; private set; }
-    public int? BreakAfterChunks { get; set; }
+    public int DataRequests { get; private set; }
+    public long? BreakAfterBytes { get; set; }
+    private bool _offline;
+    public void Reconnect() => (_offline, BreakAfterBytes) = (false, null);
     public bool SessionGone { get; set; }
     public (HttpStatusCode Code, string Reason, string Message)? InitError { get; set; }
 
@@ -29,13 +32,21 @@ public sealed class FakeYouTube : HttpMessageHandler
             return started;
         }
         // A real outage breaks the status queries too, not only the data.
-        if (BreakAfterChunks <= 0) throw new HttpRequestException("connection lost");
+        if (_offline) throw new HttpRequestException("connection lost");
         if (SessionGone) return Json(HttpStatusCode.NotFound, "");
         var range = request.Content!.Headers.ContentRange!;
         if (range.HasRange)
         {
-            BreakAfterChunks--;
+            DataRequests++;
             Assert.Equal(Received.Length, range.From);
+            if (BreakAfterBytes is { } limit)
+            {
+                var part = new byte[limit];
+                await (await request.Content.ReadAsStreamAsync(ct)).ReadExactlyAsync(part, ct);
+                Received.Write(part);
+                _offline = true;
+                throw new HttpRequestException("connection lost");
+            }
             await request.Content.CopyToAsync(Received, ct);
         }
         if (Received.Length == range.Length)
@@ -56,7 +67,7 @@ public sealed class FakeYouTube : HttpMessageHandler
     private static HttpResponseMessage Json(HttpStatusCode code, string body) =>
         new(code) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
 
-    public YouTubeClient Client() => new(new() { ApplicationName = "test", HttpClientFactory = new Factory(this) });
+    public YouTubeClient Client() => new(new() { ApplicationName = "test", HttpClientFactory = new Factory(this) }, uploadHandler: this);
 
     private sealed class Factory(HttpMessageHandler handler) : HttpClientFactory
     {
@@ -80,20 +91,21 @@ public sealed class ClientTests
         Assert.Contains("\"privacyStatus\":\"public\"", server.Metadata);
         Assert.Contains("Привет", server.Metadata);
         Assert.Contains("notifySubscribers=false", server.Query, StringComparison.OrdinalIgnoreCase);
-        Assert.NotEmpty(sent);
+        Assert.Equal(Data.Length, sent[^1]);
+        Assert.Equal(1, server.DataRequests); // One continuous request: pauses between chunks made uploads slow.
     }
 
     [Fact]
     public async Task Resumes_after_a_break_without_resending()
     {
-        var server = new FakeYouTube { BreakAfterChunks = 1 };
+        var server = new FakeYouTube { BreakAfterBytes = 8 * 1024 * 1024 };
         Uri? session = null;
         var failure = await Assert.ThrowsAsync<ApiFailure>(() =>
             server.Client().UploadAsync(Item(), false, new MemoryStream(Data), null, u => session = u, _ => { }, default));
         Assert.Equal(FailureKind.Transient, failure.Kind);
         Assert.Equal(8 * 1024 * 1024, server.Received.Length);
 
-        server.BreakAfterChunks = null;
+        server.Reconnect();
         // A new client stands for a restarted application.
         await server.Client().UploadAsync(Item(), false, new MemoryStream(Data), session, _ => { }, _ => { }, default);
         Assert.Equal(Data, server.Received.ToArray());
@@ -103,6 +115,31 @@ public sealed class ClientTests
         var again = await server.Client().UploadAsync(Item(), false, new MemoryStream(Data), session, _ => { }, _ => { }, default);
         Assert.Equal("VID", again.VideoId);
         Assert.Equal(1, server.Sessions);
+    }
+
+    private sealed class NoQuic : HttpMessageHandler
+    {
+        public int Calls { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Assert.Equal(HttpVersion.Version30, request.Version);
+            Calls++;
+            throw new HttpRequestException("UDP is blocked");
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Falls_back_to_TCP_when_HTTP3_is_blocked(bool ask)
+    {
+        var (server, quic) = (new FakeYouTube(), new NoQuic());
+        using var sender = new ResumableSender(server, quic);
+        var video = await sender.SendAsync(new Uri("https://upload.test/session"), new MemoryStream(Data), ask, _ => { }, default);
+        Assert.Equal("VID", video.Id);
+        Assert.Equal(Data, server.Received.ToArray());
+        Assert.Equal(1, quic.Calls);
     }
 
     [Fact]

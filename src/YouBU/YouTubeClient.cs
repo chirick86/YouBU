@@ -3,7 +3,6 @@ using Google.Apis.Auth.OAuth2;
 using Google.Apis.Auth.OAuth2.Flows;
 using Google.Apis.Auth.OAuth2.Responses;
 using Google.Apis.Services;
-using Google.Apis.Upload;
 using Google.Apis.YouTube.v3;
 using Google.Apis.YouTube.v3.Data;
 
@@ -42,12 +41,13 @@ public sealed class YouTubeClient : IVideoApi, IDisposable
     private const string UserKey = "user";
     private readonly YouTubeService _service;
     private readonly UserCredential? _credential;
+    private readonly ResumableSender _sender;
 
-    public YouTubeClient(BaseClientService.Initializer initializer, UserCredential? credential = null)
+    public YouTubeClient(BaseClientService.Initializer initializer, UserCredential? credential = null, HttpMessageHandler? uploadHandler = null)
     {
+        _sender = new ResumableSender(uploadHandler);
         _credential = credential;
         _service = new YouTubeService(initializer);
-        _service.HttpClient.Timeout = TimeSpan.FromMinutes(10); // One chunk on a slow uplink can exceed the default 100 s.
     }
 
     public string ChannelId { get; private set; } = "";
@@ -200,20 +200,21 @@ public sealed class YouTubeClient : IVideoApi, IDisposable
     {
         var request = _service.Videos.Insert(BuildVideo(item), "snippet,status", content, "video/*");
         request.NotifySubscribers = notifySubscribers;
-        request.ChunkSize = 8 * 1024 * 1024;
 
-        Video? video = null;
-        request.ResponseReceived += v => video = v;
-        request.UploadSessionData += s => onSession(s.UploadUri);
-        request.ProgressChanged += p => { if (p.Status == UploadStatus.Uploading) onProgress(p.BytesSent); };
-
-        var progress = resumeFrom == null ? await request.UploadAsync(ct) : await request.ResumeAsync(resumeFrom, ct);
-        if (progress.Status != UploadStatus.Completed)
+        var session = resumeFrom;
+        if (session == null)
         {
-            ct.ThrowIfCancellationRequested();
-            if (resumeFrom != null && progress.Exception is GoogleApiException { HttpStatusCode: System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Gone })
-                throw new ApiFailure(FailureKind.SessionExpired, "The upload session has expired.", progress.Exception);
-            throw progress.Exception ?? new IOException("The upload was interrupted.");
+            session = await request.InitiateSessionAsync(ct);
+            onSession(session);
+        }
+        Video? video;
+        try
+        {
+            video = await _sender.SendAsync(session, content, ask: resumeFrom != null, onProgress, ct);
+        }
+        catch (GoogleApiException e) when (e.HttpStatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.Gone)
+        {
+            throw new ApiFailure(FailureKind.SessionExpired, "The upload session has expired.", e);
         }
         if (video?.Id == null) throw new ApiFailure(FailureKind.Permanent, "YouTube returned no video ID. Check YouTube Studio before retrying.");
         return new UploadResult(video.Id, video.Status?.PrivacyStatus);
@@ -285,5 +286,9 @@ public sealed class YouTubeClient : IVideoApi, IDisposable
         return new DateTimeOffset(midnight, zone.GetUtcOffset(midnight));
     }
 
-    public void Dispose() => _service.Dispose();
+    public void Dispose()
+    {
+        _sender.Dispose();
+        _service.Dispose();
+    }
 }

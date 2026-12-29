@@ -11,6 +11,11 @@ Windows 10/11 x64, needs the .NET 8 Desktop Runtime.
 [![YouTube](https://img.shields.io/badge/YouTube-Channel-red?style=flat-square)](https://www.youtube.com/chirick86)
 [![Twitch](https://img.shields.io/badge/Twitch-Channel-9146FF?style=flat-square)](https://www.twitch.tv/chirick86)
 
+## Download
+
+Take `YouBU.zip` from the [latest release](https://github.com/chirick86/YouBU/releases/latest) and unpack it to any folder you can write to.
+YouBU looks for a new version at every start; when there is one, an update button appears in the toolbar.
+
 ## Start
 
 Press the person icon (*Sign in with Google*) and finish in the browser. That is all; the sign-in is remembered.
@@ -30,7 +35,7 @@ and follow its steps to add a key from your own free Google Cloud project.
 - A video that YouTube has accepted is not uploaded again, even if adding it to the playlist failed.
 - *Scheduled* videos stay private until the chosen local time.
 - *Notify subscribers* is off by default.
-- The last toolbar icon switches the theme: A (same as Windows), sun (light), moon (dark).
+- The last toolbar icon switches the theme: A (same as Windows), sun (light), moon (dark). Coloured elements use the Windows accent colour.
 
 The queue, log, API key and sign-in token are in `%LOCALAPPDATA%\YouBU`. The token is encrypted for the current Windows user.
 
@@ -38,6 +43,7 @@ The queue, log, API key and sign-in token are in `%LOCALAPPDATA%\YouBU`. The tok
 
 `.\build.ps1` runs the tests and writes `dist\YouBU.exe`. The Google key is not in the repository: put an OAuth key of the
 *Desktop app* type next to the script as `client_secret.json` and it is built in. Without it the app asks for a key.
+`.\release.ps1` builds, commits, pushes and publishes a release with today's date as the version; `-DryRun` only builds.
 
 ## License
 

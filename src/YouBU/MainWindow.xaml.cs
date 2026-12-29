@@ -20,7 +20,8 @@ public partial class MainWindow : Window
     private readonly Stopwatch _clock = new();
     private YouTubeClient? _client;
     private CancellationTokenSource? _signIn, _run;
-    private bool _dirty, _closeAfterStop;
+    private bool _dirty, _closeAfterStop, _updateReady;
+    private UpdateInfo? _update;
     private long _sessionBytes;
 
     public ObservableCollection<UploadItem> Items { get; } = [];
@@ -45,8 +46,10 @@ public partial class MainWindow : Window
         Items.CollectionChanged += (_, _) => { _dirty = true; UpdateView(); };
         _timer.Tick += (_, _) => { if (_dirty) Save(); UpdateTotals(); };
         _timer.Start();
-        Loaded += async (_, _) => await RestoreSignInAsync();
+        Loaded += async (_, _) => await Task.WhenAll(RestoreSignInAsync(), CheckForUpdateAsync());
         Closing += OnClosing;
+        Closed += (_, _) => { if (_updateReady) RestartUpdated(); };
+        Title = "YouBU " + Updater.CurrentText;
         UpdateView();
         StatusLine.Text = damaged == null ? "Ready" : "The saved queue was damaged and has been set aside: " + damaged;
     }
@@ -447,6 +450,66 @@ public partial class MainWindow : Window
         Save();
     }
 
+    // ---- Update ----
+
+    private async Task CheckForUpdateAsync()
+    {
+        _ = Updater.CleanUpAsync(Environment.ProcessPath!);
+        try
+        {
+            _update = await Updater.CheckAsync();
+            if (_update == null) return;
+            UpdateButton.Content = "Update to " + _update.Text;
+            UpdateButton.ToolTip = "Download the new version and restart YouBU";
+            UpdateButton.Visibility = System.Windows.Visibility.Visible;
+        }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or System.Text.Json.JsonException)
+        {
+            _storage.Log("Update check failed: " + e.Message); // Offline or GitHub is busy: the next start checks again.
+        }
+    }
+
+    private async void OnUpdate(object sender, RoutedEventArgs e)
+    {
+        if (_update == null) return;
+        if (_run != null && MessageBox.Show(this, "An upload is running. Pause it and update YouBU?\n\n"
+                + "After the restart press Start: it will continue from the same place.",
+                "YouBU", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+
+        UpdateButton.IsEnabled = false;
+        try
+        {
+            var progress = new Progress<double>(share => UpdateButton.Content = $"Downloading {share:P0}");
+            await Updater.PrepareAsync(_update, Environment.ProcessPath!, progress);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            UpdateButton.Content = "Update to " + _update.Text;
+            UpdateButton.IsEnabled = true;
+            Warn("Could not download the update: " + ex.Message);
+            return;
+        }
+
+        _updateReady = true;
+        UpdateButton.Content = "Restarting...";
+        if (_run == null) { Close(); return; }
+        _closeAfterStop = true; // The window closes itself once the upload has been paused.
+        _run.Cancel();
+    }
+
+    /// <summary>Runs after the queue has been saved and the window closed.</summary>
+    private void RestartUpdated()
+    {
+        var exe = Environment.ProcessPath!;
+        try { Updater.Replace(exe); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _storage.Log("Update failed: " + e.Message);
+            MessageBox.Show("Could not replace the program: " + e.Message, "YouBU", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        Process.Start(new ProcessStartInfo(exe, App.RestartArgument) { UseShellExecute = false });
+    }
+
     // ---- State and view ----
 
     private void Save()
@@ -472,9 +535,8 @@ public partial class MainWindow : Window
     {
         var running = _run != null;
         AccountText.Text = _client == null ? "Not signed in" : _client.ChannelTitle;
-        // Glyphs: Cancel, SignOut, Contact.
-        (SignInButton.Content, SignInButton.ToolTip) = _signIn != null ? ("\uE711", "Cancel sign-in")
-            : _client != null ? ("\uF3B1", "Sign out") : ("\uE77B", "Sign in with Google");
+        (SignInButton.Content, SignInButton.ToolTip) = _signIn != null ? (FindResource("IconCancel"), "Cancel sign-in")
+            : _client != null ? (FindResource("IconSignOut"), "Sign out") : (FindResource("IconSignIn"), "Sign in with Google");
         SignInButton.IsEnabled = !running;
         KeyButton.IsEnabled = !running && _signIn == null;
         NewPlaylistButton.IsEnabled = RefreshButton.IsEnabled = _client != null;
@@ -519,12 +581,11 @@ public partial class MainWindow : Window
     private void ShowTheme()
     {
         Theme.Apply(_state.Theme);
-        // Glyphs: Brightness (sun), QuietHours (moon); the icon font has no letters, so A uses the window font.
         (ThemeButton.Content, ThemeButton.ToolTip) = _state.Theme switch
         {
-            AppTheme.Light => ((object)"\uE706", "Theme: light"),
-            AppTheme.Dark => ("\uE708", "Theme: dark"),
-            _ => (new TextBlock { Text = "A", FontFamily = FontFamily, FontWeight = FontWeights.SemiBold }, "Theme: auto, same as Windows"),
+            AppTheme.Light => (FindResource("IconLight"), "Theme: light"),
+            AppTheme.Dark => (FindResource("IconDark"), "Theme: dark"),
+            _ => (FindResource("IconAuto"), "Theme: auto, same as Windows"),
         };
     }
 

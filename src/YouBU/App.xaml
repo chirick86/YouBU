@@ -29,21 +29,54 @@
         <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Background" Value="{DynamicResource Accent}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
-            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
 
-        <!-- Toolbar button: the content is a glyph, the caption is the tooltip. -->
-        <Style x:Key="Icon" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-            <Setter Property="Width" Value="36"/>
+        <!-- Toolbar icons: outlines on a 24x24 grid. -->
+        <Geometry x:Key="IconAddFiles">M14,3 H7 A2,2 0 0 0 5,5 V19 A2,2 0 0 0 7,21 H17 A2,2 0 0 0 19,19 V8 Z M14,3 V8 H19 M12,11.5 V17.5 M9,14.5 H15</Geometry>
+        <Geometry x:Key="IconAddFolder">M3,6 A2,2 0 0 1 5,4 H9 L11.5,7 H19 A2,2 0 0 1 21,9 V18 A2,2 0 0 1 19,20 H5 A2,2 0 0 1 3,18 Z M12,10.5 V16.5 M9,13.5 H15</Geometry>
+        <Geometry x:Key="IconUp">M12,20 V4 M5,11 L12,4 L19,11</Geometry>
+        <Geometry x:Key="IconDown">M12,4 V20 M5,13 L12,20 L19,13</Geometry>
+        <Geometry x:Key="IconRemove">M4,6.5 H20 M9,6.5 V3.5 H15 V6.5 M6,6.5 L7,20.5 H17 L18,6.5 M10,11 V16.5 M14,11 V16.5</Geometry>
+        <Geometry x:Key="IconClear">M20.5,3.5 L13,11 M9.5,8.5 L15.5,14.5 C14.5,18 11.5,20.5 7,20.5 L3.5,17 C3.5,12.5 6,9.5 9.5,8.5 Z M7.5,16.5 L10,14</Geometry>
+        <Geometry x:Key="IconSignIn">M16,8 A4,4 0 1 0 8,8 A4,4 0 1 0 16,8 M4.5,20.5 A7.5,6 0 0 1 19.5,20.5</Geometry>
+        <Geometry x:Key="IconSignOut">M10,4 H6 A2,2 0 0 0 4,6 V18 A2,2 0 0 0 6,20 H10 M15.5,7.5 L20,12 L15.5,16.5 M20,12 H9.5</Geometry>
+        <Geometry x:Key="IconCancel">M6,6 L18,18 M18,6 L6,18</Geometry>
+        <Geometry x:Key="IconKey">M11.5,15.5 A4,4 0 1 0 3.5,15.5 A4,4 0 1 0 11.5,15.5 M10.4,12.6 L19.5,3.5 M16,7 L19.5,10.5</Geometry>
+        <Geometry x:Key="IconAuto">M5,20 L12,4 L19,20 M7.7,14 H16.3</Geometry>
+        <Geometry x:Key="IconLight">M16,12 A4,4 0 1 0 8,12 A4,4 0 1 0 16,12 M12,2.5 V4.5 M12,19.5 V21.5 M2.5,12 H4.5 M19.5,12 H21.5 M5.3,5.3 L6.7,6.7 M17.3,17.3 L18.7,18.7 M5.3,18.7 L6.7,17.3 M17.3,6.7 L18.7,5.3</Geometry>
+        <Geometry x:Key="IconDark">M20.5,13.5 A8.5,8.5 0 1 1 10.5,3.5 A6.6,6.6 0 0 0 20.5,13.5 Z</Geometry>
+
+        <!-- Toolbar button: the content is one of the outlines above, the caption is the tooltip. -->
+        <Style x:Key="Icon" TargetType="Button">
+            <Setter Property="Width" Value="34"/>
             <Setter Property="Height" Value="34"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="Margin" Value="0,0,6,0"/>
-            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
-            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Margin" Value="0,0,4,0"/>
             <Setter Property="ToolTipService.InitialShowDelay" Value="250"/>
             <Setter Property="ToolTipService.ShowOnDisabled" Value="True"/>
             <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <!-- Transparent, not empty: the whole square stays clickable. -->
+                        <Grid x:Name="Area" Background="Transparent">
+                            <Viewbox Width="23" Height="23">
+                                <Canvas Width="24" Height="24">
+                                    <Path Data="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                          Stroke="{DynamicResource Accent}" StrokeThickness="2.2" StrokeLineJoin="Round"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Canvas>
+                            </Viewbox>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Area" Property="Opacity" Value="0.65"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Area" Property="Opacity" Value="0.45"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Area" Property="Opacity" Value="0.35"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
         <Style TargetType="ToolTip">
@@ -67,7 +100,7 @@
                         <StackPanel x:Name="Row" Orientation="Horizontal" Background="Transparent">
                             <Border x:Name="Box" Width="16" Height="16" CornerRadius="3" BorderThickness="1" VerticalAlignment="Center"
                                     Background="{DynamicResource Control}" BorderBrush="{DynamicResource Muted}">
-                                <Path x:Name="Mark" Data="M3,7 L6,10 L11,4" Stroke="White" StrokeThickness="1.8" Visibility="Collapsed"/>
+                                <Path x:Name="Mark" Data="M3,7 L6,10 L11,4" Stroke="{DynamicResource OnAccent}" StrokeThickness="1.8" Visibility="Collapsed"/>
                             </Border>
                             <ContentPresenter Margin="7,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>

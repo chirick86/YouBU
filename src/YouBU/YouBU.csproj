@@ -8,7 +8,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationIcon>YouBU.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
+    <!-- Set by release.ps1: YY.MM.DD, plus .N for another release on the same day -->
+    <Version>26.12.29</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <DebugType>embedded</DebugType>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>

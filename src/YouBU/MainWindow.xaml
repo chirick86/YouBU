@@ -11,16 +11,18 @@
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <TextBlock x:Name="AccountText" VerticalAlignment="Center" Margin="0,0,10,0" Text="Not signed in"/>
                 <Button x:Name="SignInButton" Style="{StaticResource Icon}" Click="OnSignIn"/>
-                <Button x:Name="KeyButton" Style="{StaticResource Icon}" Content="&#xE8D7;" ToolTip="Use your own Google API key (optional)" Click="OnSetup"/>
+                <Button x:Name="KeyButton" Style="{StaticResource Icon}" Content="{StaticResource IconKey}" ToolTip="Use your own Google API key (optional)" Click="OnSetup"/>
                 <Button x:Name="ThemeButton" Style="{StaticResource Icon}" Margin="12,0,0,0" Click="OnTheme"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal">
-                <Button Style="{StaticResource Icon}" Content="&#xE8E5;" ToolTip="Add files" Click="OnAddFiles"/>
-                <Button Style="{StaticResource Icon}" Content="&#xE8F4;" ToolTip="Add folder" Click="OnAddFolder"/>
-                <Button Style="{StaticResource Icon}" Content="&#xE74A;" ToolTip="Move up" Margin="12,0,6,0" Click="OnMoveUp"/>
-                <Button Style="{StaticResource Icon}" Content="&#xE74B;" ToolTip="Move down" Click="OnMoveDown"/>
-                <Button Style="{StaticResource Icon}" Content="&#xE74D;" ToolTip="Remove selected from the list" Margin="12,0,6,0" Click="OnRemove"/>
-                <Button Style="{StaticResource Icon}" Content="&#xEA99;" ToolTip="Clear done" Click="OnClearDone"/>
+                <Button Style="{StaticResource Icon}" Content="{StaticResource IconAddFiles}" ToolTip="Add files" Click="OnAddFiles"/>
+                <Button Style="{StaticResource Icon}" Content="{StaticResource IconAddFolder}" ToolTip="Add folder" Click="OnAddFolder"/>
+                <Button Style="{StaticResource Icon}" Content="{StaticResource IconUp}" ToolTip="Move up" Margin="12,0,6,0" Click="OnMoveUp"/>
+                <Button Style="{StaticResource Icon}" Content="{StaticResource IconDown}" ToolTip="Move down" Click="OnMoveDown"/>
+                <Button Style="{StaticResource Icon}" Content="{StaticResource IconRemove}" ToolTip="Remove selected from the list" Margin="12,0,6,0" Click="OnRemove"/>
+                <Button Style="{StaticResource Icon}" Content="{StaticResource IconClear}" ToolTip="Clear done" Click="OnClearDone"/>
+                <Button x:Name="UpdateButton" Style="{StaticResource Primary}" Margin="12,0,0,0" VerticalAlignment="Center"
+                        Visibility="Collapsed" ToolTipService.ShowOnDisabled="True" Click="OnUpdate"/>
             </StackPanel>
         </DockPanel>
 
